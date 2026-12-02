@@ -1,0 +1,22 @@
+{
+  "transaction_logs": [],
+  "users": [
+    {
+      "nama": "Budi Santoso",
+      "nip": "DMY-001",
+      "role": "teknisi",
+      "bidang": "Pemeliharaan Mekanik",
+      "unit": "Unit 1&2",
+      "wa": "-"
+    },
+    {
+      "nama": "Siti Aminah",
+      "nip": "DMY-002",
+      "role": "teknisi",
+      "bidang": "Pemeliharaan Listrik",
+      "unit": "Unit 9",
+      "wa": "-"
+    }
+  ],
+  "ir_list": []
+}

@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Capstone Smart Warehouse Dashboard</title>
+  
+  <!-- 🌓 EARLY THEME INITIALIZATION SCRIPT (ANTI-FOUC) -->
+  <script>
+    (function() {
+      try {
+        var savedTheme = localStorage.getItem('capstone_theme_mode') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Google Fonts: Inter & Montserrat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- FontAwesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Custom Corporate Light CSS -->
+  <link rel="stylesheet" href="assets/css/style.css">
+
+  <!-- Third-Party Libraries (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+</head>
+<body>
+
+  <!-- Top App Header -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand-section">
+        <div style="display: flex; flex-direction: column; align-items: flex-start;">
+          <div style="display: flex; align-items: center; gap: 10px; cursor: pointer;" title="Refresh Dashboard" onclick="window.location.reload();">
+            <img src="assets/img/logo-capstone.svg" alt="Logo Capstone Warehouse" style="height: 44px; width: 44px; object-fit: contain;">
+            <div>
+              <div style="font-weight: 900; font-size: 15px; color: var(--pln-blue, #0284c7); letter-spacing: 0.5px; font-family: 'Montserrat', sans-serif;">
+                SMART WAREHOUSE
+              </div>
+              <div class="creator-credit" style="font-size: 9px; font-weight: 600; color: #64748b;">
+                Capstone Project &bull; <span style="color: #10b981;">Localhost 8090 Standalone</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="brand-title-center">
+        <h1>CAPSTONE SMART WAREHOUSE DASHBOARD</h1>
+        <p class="brand-subtitle">Sistem Manajemen Inventori & Logistik Gudang</p>
+        <p class="header-address">Laboratorium Sistem Informasi & Logistik Teknik &bull; Local Offline Architecture</p>
+      </div>
+
+      <div class="header-actions" style="display: flex; flex-direction: row; align-items: center; gap: 16px;">
+        <!-- Theme Mode Interactive Pill Switch -->
+        <button id="theme-toggle-btn" class="theme-toggle-btn" onclick="window.toggleAppTheme()" title="Beralih Mode Gelap / Terang" aria-label="Toggle Theme">
+          <span class="theme-toggle-track">
+            <i class="fa-solid fa-sun icon-sun"></i>
+            <i class="fa-solid fa-moon icon-moon"></i>
+            <span class="theme-toggle-thumb"></span>
+          </span>
+        </button>
+
+        <!-- Container Lonceng Notifikasi Global -->
+        <div id="notif-wrapper" style="position: relative; cursor: pointer; display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; background: #ffffff; border: 1px solid #cbd5e1; box-shadow: 0 2px 6px rgba(0,0,0,0.06); transition: all 0.2s;" title="Notifikasi Aktivitas">
+          <i class="fa-solid fa-bell" style="font-size: 18px; color: #1e293b;"></i>
+          <!-- Badge Nominal Unread -->
+          <span id="notif-badge" class="tab-badge badge-red" style="display: none; top: -5px; right: -5px;">0</span>
+
+          <!-- Dropdown Riwayat Notifikasi -->
+          <div id="notif-dropdown" style="display: none; position: absolute; right: 0; top: 48px; width: 330px; background: white; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); border: 1px solid #e2e8f0; z-index: 1000; overflow: hidden; text-align: left;">
+            <div style="padding: 12px 16px; font-weight: bold; border-bottom: 1px solid #e2e8f0; background: #f8fafc; display: flex; justify-content: space-between; align-items: center; color: #1e293b;">
+              <span>Riwayat Aktivitas</span>
+              <span style="font-size: 11px; color: #64748b; font-weight: 500;">Terbaru</span>
+            </div>
+            <div id="notif-list" style="max-height: 350px; overflow-y: auto; padding: 0;"></div>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; align-items: flex-end;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button id="btn-buka-modal-upload" class="btn btn-yellow" style="cursor: pointer; border: none; font-weight: 700;">
+              <i class="fa-solid fa-file-excel"></i> Upload Database Baru
+            </button>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-size: 11px; line-height: 1.4; margin-top: 6px;">
+            <div id="statusLastUpdate" style="display: flex; align-items: center; gap: 6px; font-weight: 600; color: #10B981;">
+              <span id="updateDot" style="width: 8px; height: 8px; background-color: #10B981; border-radius: 50%; display: inline-block;"></span>
+              <span id="updateFullText">Terakhir Update: <span id="timeLastUpdate">Memuat data...</span></span>
+            </div>
+            <div id="statusSyncSpreadsheet" style="display: flex; align-items: center; gap: 6px; margin-top: 2px; font-weight: 500; color: #64748b;">
+              <span id="syncDot" style="width: 8px; height: 8px; background-color: #0284c7; border-radius: 50%; display: inline-block;"></span>
+              <span id="syncFullText"><span id="syncText">Localhost 8090 Standalone (Air-Gap Active)</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Wrapper -->
+  <main class="main-wrapper">
+
+    <!-- KPI Metric Summary Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon sku">
+          <i class="fa-solid fa-boxes-stacked"></i>
+        </div>
+        <div class="kpi-content text-center">
+          <h4>TOTAL MATERIAL (STOCK CODE)</h4>
+          <div class="kpi-value" id="kpiTotalSku">0</div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon soh">
+          <i class="fa-solid fa-layer-group"></i>
+        </div>
+        <div class="kpi-content text-center">
+          <h4>TOTAL SOH (KUANTITAS)</h4>
+          <div class="kpi-value" id="kpiTotalSoh">0</div>
+          <div class="kpi-subtitle">Stok di Seluruh Rak</div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon tx">
+          <i class="fa-solid fa-receipt"></i>
+        </div>
+        <div class="kpi-content text-center">
+          <h4>TOTAL TRANSAKSI</h4>
+          <div class="kpi-value" id="kpiTotalTx">0</div>
+          <div class="kpi-subtitle" id="kpiTxDetail">Belum Terbit: 0 | Sudah Terbit: 0</div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon unit">
+          <i class="fa-solid fa-warehouse"></i>
+        </div>
+        <div class="kpi-content text-center">
+          <h4>INTEGRASI GUDANG</h4>
+          <div class="kpi-value" style="font-size: 1.05rem;" id="kpiUnitInfo">Unit 1-2 & Unit 9</div>
+          <div class="kpi-subtitle">Gudang Logistik Teknik</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs Bar (EXACTLY 4 TABS) -->
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-tab="view-catalog">
+        <i class="fa-solid fa-magnifying-glass"></i> Cari & Ambil Barang
+      </button>
+      <button id="tab-belum-terbit" class="tab-btn" data-tab="view-history">
+        <i class="fa-solid fa-clock-rotate-left"></i> Riwayat Ambil
+        <span id="badge-belum-terbit" class="tab-badge badge-red" style="display: none;">0</span>
+      </button>
+      <button class="tab-btn" data-tab="view-visualisasi">
+        <i class="fa-solid fa-chart-pie"></i> Visualisasi Data
+      </button>
+      <button class="tab-btn" data-tab="view-data-pendukung" id="data-pendukung-tab">
+        <i class="fa-solid fa-database"></i> Data User
+      </button>
+    </nav>
+
+    <!-- TAB 1: Cari & Ambil Barang -->
+    <section id="view-catalog" class="tab-content active">
+      <div class="toolbar-panel" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+        <div class="search-box" style="flex: 1; min-width: 280px;">
+          <i class="fa-solid fa-search"></i>
+          <input type="text" id="catalogSearchInput" placeholder="Cari Stock Code, Nama Barang, Merk, atau Bidang...">
+          <i class="fa-solid fa-xmark clear-search" id="clearCatalogBtn" style="display: none; cursor: pointer; color: #94a3b8; padding: 0 5px;"></i>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <select id="rack-ending-filter" class="select-filter" title="Filter Lokasi Rak berdasarkan 2 Digit Terakhir Binloc" style="padding: 8px 14px; border: 1.5px solid #0284c7; border-radius: 6px; font-weight: 700; font-size: 13px; color: #0369a1; background: #f0f9ff; outline: none; max-width: 265px;">
+            <option value="ALL">Semua Lokasi Rak</option>
+            <option value="MAKET_5_9">🎯 Khusus Rak Maket (Akhiran 05 - 09)</option>
+            <option value="05">📍 Rak 5 (Binloc Akhiran 05)</option>
+            <option value="06">📍 Rak 6 (Binloc Akhiran 06)</option>
+            <option value="07">📍 Rak 7 (Binloc Akhiran 07)</option>
+            <option value="08">📍 Rak 8 (Binloc Akhiran 08)</option>
+            <option value="09">📍 Rak 9 (Binloc Akhiran 09)</option>
+          </select>
+          <select id="catalogBidangFilter" class="select-filter" style="padding: 8px 14px; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 600; font-size: 13px; color: #334155; background: white; outline: none; max-width: 220px;">
+            <option value="ALL">Semua Bidang</option>
+          </select>
+          <select id="catalogUnitFilter" class="select-filter" style="padding: 8px 14px; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 600; font-size: 13px; color: #334155; background: white; outline: none;">
+            <option value="ALL">Semua Unit Gudang</option>
+            <option value="GP">Gudang Unit 1 & 2</option>
+            <option value="PT">Gudang Unit 9</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="catalogGridContainer" class="catalog-grid">
+        <!-- Rendered dynamically by catalog.js -->
+      </div>
+
+      <!-- Pagination Bar untuk Katalog (9 Kartu per Halaman) -->
+      <div id="catalogPaginationBar" class="pagination-container" style="display: none; justify-content: center; align-items: center; gap: 14px; margin-top: 1.5rem;">
+        <button class="btn btn-outline btn-pagination" id="btnCatalogPrev" onclick="window.changeCatalogPage(-1)">
+          <i class="fa-solid fa-chevron-left"></i> Prev
+        </button>
+        <span class="pagination-indicator" id="catalogPageIndicator">
+          Halaman 1 dari 1
+        </span>
+        <button class="btn btn-outline btn-pagination" id="btnCatalogNext" onclick="window.changeCatalogPage(1)">
+          Next <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 2: Riwayat Ambil -->
+    <section id="view-history" class="tab-content">
+      <div class="toolbar-panel" style="flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; align-items: center;">
+        <div class="search-box" style="flex: 1; min-width: 260px;">
+          <i class="fa-solid fa-search"></i>
+          <input type="text" id="historySearchInput" placeholder="Cari Kode Transaksi, Stock Code, Material, atau Pemohon...">
+          <i class="fa-solid fa-xmark clear-search" id="clearHistoryBtn" style="display: none; cursor: pointer; color: #94a3b8; padding: 0 5px;"></i>
+        </div>
+        <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+          <select id="filter-ir-belum-terbit" class="select-filter" onchange="window.renderHistory()">
+            <option value="ALL">Semua Unit</option>
+            <option value="GP">Unit 1 & 2</option>
+            <option value="PT">Unit 9</option>
+          </select>
+          <button class="btn btn-outline" onclick="window.exportHistoryExcel()" title="Ekspor Data Riwayat ke Excel Lokal">
+            <i class="fa-solid fa-file-excel" style="color: #10b981;"></i> Ekspor Excel
+          </button>
+          <button class="btn btn-red" onclick="window.hapusSemuaTransaksi()" title="Reset Semua Riwayat Transaksi">
+            <i class="fa-solid fa-trash"></i> Reset Riwayat
+          </button>
+        </div>
+      </div>
+
+      <div class="table-responsive shadow-sm" style="border-radius: 8px; border: 1px solid #cbd5e1; margin-top: 1rem; background: white;">
+        <table class="table table-hover table-bordered m-0 custom-table" style="font-size: 0.85rem;" id="tabel-utama-ir">
+          <thead class="text-center" style="background: #f1f5f9; color: #1e293b;">
+            <tr>
+              <th>WAKTU</th>
+              <th>KODE TX</th>
+              <th>STOCK CODE</th>
+              <th>NAMA MATERIAL</th>
+              <th>JUMLAH</th>
+              <th>PEMOHON / TEKNISI</th>
+              <th>HELPER</th>
+              <th>BIDANG KERJA</th>
+              <th>STATUS IR</th>
+              <th>AKSI</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-belum-terbit">
+            <!-- Rendered dynamically by history.js -->
+          </tbody>
+        </table>
+      </div>
+      <table style="display:none;"><tbody id="historyTableBody"></tbody></table>
+    </section>
+
+    <!-- TAB 3: Visualisasi Data -->
+    <section id="view-visualisasi" class="tab-content">
+      <!-- Summary Mini Cards -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 1.5rem;">
+        <div style="background: #ecfdf5; border-left: 4px solid #10b981; padding: 1rem 1.25rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+          <span style="font-size: 0.78rem; font-weight: 700; color: #047857; text-transform: uppercase; display: block;">Material Stok Aman (> 5)</span>
+          <strong id="visCountAman" style="font-size: 1.6rem; color: #065f46; font-family: 'Montserrat', sans-serif;">0 SKU</strong>
+        </div>
+
+        <div style="background: #fffbeb; border-left: 4px solid #f59e0b; padding: 1rem 1.25rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+          <span style="font-size: 0.78rem; font-weight: 700; color: #b45309; text-transform: uppercase; display: block;">Material Stok Menipis (1 - 5)</span>
+          <strong id="visCountMenipis" style="font-size: 1.6rem; color: #92400e; font-family: 'Montserrat', sans-serif;">0 SKU</strong>
+        </div>
+
+        <div style="background: #fef2f2; border-left: 4px solid #ef4444; padding: 1rem 1.25rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+          <span style="font-size: 0.78rem; font-weight: 700; color: #b91c1c; text-transform: uppercase; display: block;">Material Stok Habis (0)</span>
+          <strong id="visCountHabis" style="font-size: 1.6rem; color: #991b1b; font-family: 'Montserrat', sans-serif;">0 SKU</strong>
+        </div>
+
+        <div style="background: #f0f9ff; border-left: 4px solid #0284c7; padding: 1rem 1.25rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+          <span style="font-size: 0.78rem; font-weight: 700; color: #0284c7; text-transform: uppercase; display: block;">Total Kuantitas Fisik (SOH)</span>
+          <strong id="visTotalSoh" style="font-size: 1.6rem; color: #0369a1; font-family: 'Montserrat', sans-serif;">0 Barang</strong>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px;">
+        <div class="chart-card" style="background: white; border-radius: 8px; padding: 1.25rem; border: 1px solid #cbd5e1; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+          <div class="chart-header" style="margin-bottom: 1rem;">
+            <h3 style="margin: 0; font-size: 1rem; color: #112a46; font-weight: 800;">
+              <i class="fa-solid fa-chart-column" style="color: #0284c7; margin-right: 6px;"></i> Distribusi Stok per Bidang &amp; Unit
+            </h3>
+          </div>
+          <div style="position: relative; height: 320px;">
+            <canvas id="chartDistribusiKategori"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-card" style="background: white; border-radius: 8px; padding: 1.25rem; border: 1px solid #cbd5e1; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+          <div class="chart-header" style="margin-bottom: 1rem;">
+            <h3 style="margin: 0; font-size: 1rem; color: #112a46; font-weight: 800;">
+              <i class="fa-solid fa-chart-pie" style="color: #10b981; margin-right: 6px;"></i> Status Ketersediaan Stok
+            </h3>
+          </div>
+          <div style="position: relative; height: 320px;">
+            <canvas id="chartStatusStok"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Line Chart Full Width: Tren Pengambilan Barang -->
+      <div class="chart-card" style="background: white; border-radius: 8px; padding: 1.25rem; border: 1px solid #cbd5e1; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+        <div class="chart-header" style="margin-bottom: 1rem;">
+          <h3 style="margin: 0; font-size: 1rem; color: #112a46; font-weight: 800;">
+            <i class="fa-solid fa-chart-line" style="color: #0284c7; margin-right: 6px;"></i> Tren Aktivitas Pengambilan Material
+          </h3>
+        </div>
+        <div style="position: relative; height: 260px;">
+          <canvas id="chartTrenPengambilan"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Data User -->
+    <section id="view-data-pendukung" class="tab-content">
+      <div class="card border-0 shadow-sm p-4 mt-3" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 1.5rem; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+        <h5 style="font-weight: 800; color: #112a46; font-size: 1.15rem; margin-top: 0; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.6rem;">
+          <i class="fa-solid fa-address-book" style="color: #0284c7;"></i> Master Data User & Kontak Pemohon
+        </h5>
+        <p class="text-muted user-tab-subtitle" style="font-size: 13px; color: #64748b; margin-bottom: 1.25rem;">
+          Kelola data pemohon barang secara lokal. Data ini otomatis digunakan sebagai saran autocomplete pada form pengambilan barang.
+        </p>
+        
+        <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem; align-items: center;">
+          <input class="form-control" type="file" id="fileDataUser" accept=".xlsx, .xls" style="width: auto; max-width: 260px; padding: 0.5rem 0.8rem; font-size: 0.85rem; border: 1px solid #cbd5e1; border-radius: 6px;">
+          <button class="btn btn-outline" id="btnUploadUser" style="padding: 0.6rem 1.1rem; font-size: 0.85rem;">
+            <i class="fa-solid fa-upload"></i> Tarik dari Excel
+          </button>
+          <button class="btn btn-green" id="btnAddRowUser" style="margin-left: auto; padding: 0.6rem 1.1rem; font-size: 0.85rem; background: #10b981; color: white; border: none; border-radius: 6px; font-weight: 700; cursor: pointer;">
+            <i class="fa-solid fa-plus"></i> Tambah Baris Kosong
+          </button>
+          <button class="btn btn-yellow" id="btnSaveUser" style="padding: 0.6rem 1.2rem; font-size: 0.85rem; font-weight: 800; border: none; border-radius: 6px; cursor: pointer;">
+            <i class="fa-solid fa-floppy-disk"></i> Simpan ke Database
+          </button>
+        </div>
+
+        <div class="table-responsive" style="border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden;">
+          <table class="table table-bordered table-hover align-middle text-center custom-table" id="tableDataUser" style="width: 100%; border-collapse: collapse;">
+            <thead class="text-uppercase text-center" style="background: #f8fafc; font-size: 12px; color: #475569;">
+              <tr>
+                <th style="border: 1px solid #dee2e6; padding: 12px; text-align: left;">Nama User</th>
+                <th style="border: 1px solid #dee2e6; padding: 12px; text-align: left;">Bidang / Bagian</th>
+                <th style="border: 1px solid #dee2e6; padding: 12px; width: 140px;">Unit</th>
+                <th style="border: 1px solid #dee2e6; padding: 12px; width: 160px;">Nomor WA</th>
+                <th style="border: 1px solid #dee2e6; padding: 12px; width: 80px;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyDataUser" style="font-size: 13px;">
+              <!-- Data dimuat oleh data_pendukung.js -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL STEP 1: Form Pengambilan Barang (#urgentModal) -->
+  <div id="urgentModal" class="modal-overlay" style="display: none;">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-cart-arrow-down"></i> Step 1: Form Pengambilan Barang (Tanpa IR)</h3>
+        <button class="close-btn" onclick="window.closeUrgentModal()">&times;</button>
+      </div>
+      <form onsubmit="window.handleUrgentFormSubmit(event)">
+        <div class="modal-body">
+
+          <!-- Material Info Banner -->
+          <div style="background: #f0f9ff; border: 1px solid #bae6fd; padding: 1.1rem; border-radius: 6px; margin-bottom: 1.25rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+              <span id="urgentStockCode" class="sku-badge" style="background: #0284c7; color: white;">SKU-000</span>
+              <span id="urgentWarehouseUnit" style="font-size: 0.75rem; font-weight: 700; color: #0369a1;">Unit 1 & 2</span>
+            </div>
+            <h4 id="urgentItemName" style="color: #112a46; font-size: 1.05rem; font-weight: 800; margin-bottom: 0.25rem;">NAMA MATERIAL</h4>
+            <p id="urgentBrandDesc" style="font-size: 0.825rem; color: #64748b; margin: 0;">Deskripsi Material</p>
+            
+            <div style="display: flex; gap: 1.5rem; margin-top: 0.85rem; font-size: 0.875rem;">
+              <div>Stok Tersedia: <strong id="urgentSoh" style="color: #10b981;">-</strong></div>
+              <div>Lokasi Binloc: <strong id="urgentBinloc" style="color: #0284c7;">-</strong></div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Nama Pemohon / Teknisi *</label>
+            <input type="text" class="form-control" id="urgentUserName" list="listNamaUser" placeholder="Ketik atau pilih nama Anda..." autocomplete="off" required>
+            <datalist id="listNamaUser"></datalist>
+          </div>
+
+          <div class="form-group">
+            <label>Staff Helper Gudang Bertugas *</label>
+            <select id="urgentHelperName" class="form-control" required></select>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+              <label>Kuantitas Barang Diambil *</label>
+              <input type="number" id="urgentQtyTaken" class="form-control" min="1" value="1" required>
+            </div>
+            <div class="form-group">
+              <label>Waktu Pengambilan *</label>
+              <input type="text" id="urgentDate" class="form-control" readonly required style="background: #f8fafc;">
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+              <label>Bidang / Bagian Pemohon *</label>
+              <select id="urgentBidang" class="form-control" required>
+                <option value="Pemeliharaan Mekanik">Pemeliharaan Mekanik</option>
+                <option value="Pemeliharaan Listrik">Pemeliharaan Listrik</option>
+                <option value="Instrumen & Kontrol">Instrumen & Kontrol</option>
+                <option value="Operasi & Produksi">Operasi & Produksi</option>
+                <option value="Logistik & Gudang">Logistik & Gudang</option>
+                <option value="K3 & Keselamatan">K3 & Keselamatan</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Lokasi Rak / Binloc</label>
+              <input type="text" id="urgentBinlocInput" class="form-control" readonly required style="background: #f8fafc;">
+            </div>
+          </div>
+
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="window.closeUrgentModal()">Batal</button>
+          <button type="submit" class="btn btn-yellow">
+            Lanjutkan ke TTD Pemohon <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL STEP 2: TTD Pemohon (#sigUserModal) -->
+  <div id="sigUserModal" class="modal-overlay" style="display: none;">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-signature"></i> Step 2: Tanda Tangan Digital Pemohon / Teknisi</h3>
+        <button class="close-btn" onclick="window.closeUserSignatureModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.875rem; color: #64748b; margin-bottom: 1rem; font-weight: 500;">
+          Silakan bubuhkan tanda tangan digital pemohon pada kotak di bawah ini:
+        </p>
+
+        <div class="signature-container" style="border: 2px dashed #0284c7; border-radius: 8px; background: #f8fafc;">
+          <canvas id="userSigCanvas" class="signature-canvas" style="width: 100%; height: 180px; cursor: crosshair;"></canvas>
+        </div>
+
+        <div class="sig-tools" style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="window.clearUserSignature()">
+            <i class="fa-solid fa-rotate-left"></i> Bersihkan TTD
+          </button>
+          <span style="font-size: 0.775rem; color: #0284c7; font-weight: 600;">Mouse / Touchscreen Support</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="window.closeUserSignatureModal()">Batal</button>
+        <button type="button" class="btn btn-cyan" onclick="window.submitUserSignature()" style="background: #0284c7; color: white; font-weight: 700;">
+          Lanjutkan ke Helper <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL STEP 3: TTD Helper Gudang (#sigHelperModal) -->
+  <div id="sigHelperModal" class="modal-overlay" style="display: none;">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-signature"></i> Step 3: Tanda Tangan Digital Helper Gudang</h3>
+        <button class="close-btn" onclick="window.closeHelperSignatureModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.875rem; color: #64748b; margin-bottom: 1rem; font-weight: 500;">
+          Silakan petugas helper gudang membubuhkan tanda tangan verifikasi penyerahan barang:
+        </p>
+
+        <div class="signature-container" style="border: 2px dashed #10b981; border-radius: 8px; background: #f8fafc;">
+          <canvas id="helperSigCanvas" class="signature-canvas" style="width: 100%; height: 180px; cursor: crosshair;"></canvas>
+        </div>
+
+        <div class="sig-tools" style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="window.clearHelperSignature()">
+            <i class="fa-solid fa-rotate-left"></i> Bersihkan TTD
+          </button>
+          <span style="font-size: 0.775rem; color: #10b981; font-weight: 600;">Verifikasi Petugas Gudang</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="window.closeHelperSignatureModal()">Batal</button>
+        <button id="btn-submit-signature" type="button" class="btn btn-green" onclick="window.submitHelperSignature(event)" style="background: #10b981; color: white; font-weight: 700;">
+          <i class="fa-solid fa-check-double"></i> Simpan & Selesaikan Transaksi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL STEP 4: Slip Bukti Transaksi Resmi (#slipModal) -->
+  <div id="slipModal" class="modal-overlay" style="display: none;">
+    <div class="modal-box" style="max-width: 680px;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-receipt"></i> Step 4: Slip Bukti Serah Terima Material</h3>
+        <button class="close-btn" onclick="window.closeSlipModal()">&times;</button>
+      </div>
+      <div class="modal-body" style="background: #f8fafc; padding: 1.25rem;">
+        <div id="preview-loading" style="text-align: center; padding: 2rem; display: none;">
+          <div class="spinner" style="margin: 0 auto 1rem auto; width: 40px; height: 40px;"></div>
+          <p style="color: #0284c7; font-weight: 700;">Sedang menyiapkan dokumen...</p>
+        </div>
+
+        <div id="slipContainer" class="slip-container"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="window.closeSlipModal()">Tutup & Selesai</button>
+        <button id="btn-print-slip" type="button" class="btn btn-yellow" onclick="window.printSlip()">
+          <i class="fa-solid fa-print"></i> Cetak Slip Pengambilan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL UPLOAD DATABASE MASTER EXCEL (#modal-upload-dual) -->
+  <div id="modal-upload-dual" class="modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 9999; justify-content: center; align-items: center;">
+    <div class="modal-card" style="background: #fff; width: 90%; max-width: 580px; border-radius: 12px; padding: 1.5rem; box-shadow: 0 10px 30px rgba(0,0,0,0.3); position: relative;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.75rem; margin-bottom: 1.25rem;">
+        <h4 style="margin: 0; font-weight: 800; color: #1e293b; font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">
+          <i class="fa-solid fa-file-excel" style="color: #d97706;"></i> Upload Database Master Gudang (.xlsx / .xls)
+        </h4>
+        <button id="btn-tutup-modal-upload" style="background: none; border: none; font-size: 1.5rem; color: #64748b; cursor: pointer; line-height: 1;">&times;</button>
+      </div>
+
+      <div style="margin-bottom: 1.25rem; font-size: 0.88rem; color: #475569; line-height: 1.5;">
+        Unggah file Excel <strong>Data Master</strong> hasil penggabungan inventori untuk memperbarui database gudang lokal (tersimpan aman di <em>CapstoneWarehouseDB</em>).
+      </div>
+
+      <!-- Single File Input: Data Master Excel -->
+      <div style="background: #fffbeb; border: 1.5px dashed #d97706; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.25rem; text-align: center;">
+        <i class="fa-solid fa-file-excel" style="font-size: 2.5rem; color: #d97706; margin-bottom: 0.75rem; display: inline-block;"></i>
+        <label for="file-master-excel" style="font-weight: 700; color: #92400e; display: block; margin-bottom: 0.5rem; font-size: 0.95rem;">
+          Pilih File Data Master.xlsx
+        </label>
+        <input type="file" id="file-master-excel" accept=".xlsx, .xls" style="width: 100%; max-width: 380px; margin: 0 auto; font-size: 0.85rem; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; cursor: pointer;">
+        <small style="color: #b45309; display: block; margin-top: 8px; font-size: 0.78rem;">
+          * Format Kolom: No, Stock Code, Nama Material, Deskripsi, Mnemonic, Part No, Kondisi, Satuan, Gudang, Lokasi Rak, Stok SOH, Bidang
+        </small>
+      </div>
+
+      <!-- Status Message Container -->
+      <div id="upload-status-msg" style="font-size: 0.85rem; font-weight: 700; margin-bottom: 1rem; min-height: 1.2rem; text-align: center;"></div>
+
+      <!-- Action Buttons -->
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+        <button id="btn-batal-modal-upload" type="button" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Batal</button>
+        <button id="btn-proses-dual" type="button" class="btn btn-warning" style="padding: 0.5rem 1.25rem; font-size: 0.85rem; font-weight: 800; background: #d97706; color: white; border: none; border-radius: 6px; cursor: pointer;">
+          <i class="fa-solid fa-cloud-arrow-up"></i> Proses &amp; Muat Data Master
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PICK-TO-LIGHT FLOATING BANNER CONTAINER -->
+  <div id="pick-to-light-banner-container" style="position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 99990; display: flex; flex-direction: column; gap: 8px; width: 92%; max-width: 650px; pointer-events: auto;"></div>
+
+  <!-- MODAL DIGITAL TWIN PICK-TO-LIGHT FLOOR MAP (#modal-digital-twin-rack) -->
+  <div id="modal-digital-twin-rack" class="modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(5px); z-index: 99995; justify-content: center; align-items: center;">
+    <div class="modal-card" style="background: #0f172a; border: 1.5px solid #334155; width: 95%; max-width: 820px; border-radius: 14px; padding: 1.25rem 1.5rem; box-shadow: 0 24px 50px rgba(0,0,0,0.6); color: #f8fafc; max-height: 94vh; overflow-y: auto;">
+      
+      <!-- Header -->
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #334155; padding-bottom: 0.75rem; margin-bottom: 1rem;">
+        <div>
+          <h3 style="margin: 0; font-size: 1.2rem; font-weight: 800; color: #38bdf8; display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-route"></i> Denah Penunjuk Arah Rak (Pick-to-Light Floor Map)
+          </h3>
+          <p style="margin: 4px 0 0 0; font-size: 0.8rem; color: #94a3b8;">
+            Aliran Penunjuk Jalan dari Komputer ke Rak Tujuan &amp; Indikator Lampu LED + Buzzer ESP32 (Sinkron 1150ms)
+          </p>
+        </div>
+        <button onclick="window.closeDigitalTwinModal()" style="background: none; border: none; font-size: 1.6rem; color: #94a3b8; cursor: pointer; line-height: 1;">&times;</button>
+      </div>
+
+      <!-- Detail Grid Telemetri -->
+      <div id="digital-twin-meta" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 1rem;">
+        <!-- Filled dynamically -->
+      </div>
+
+      <!-- 2D Interactive SVG Floor Map Frame -->
+      <div style="background: #1e293b; border: 2px solid #475569; border-radius: 10px; padding: 12px 14px; margin-bottom: 1rem; box-shadow: inset 0 2px 8px rgba(0,0,0,0.4);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px dashed #475569; padding-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+          <div style="font-size: 0.82rem; font-weight: 800; color: #f1f5f9; display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-map-location-dot" style="color: #38bdf8;"></i> DENAH INTERAKTIF KORIDOR &amp; POSISI 5 RAK MAKET
+          </div>
+          <div id="digital-twin-rack-title" style="font-size: 0.8rem; font-weight: 700; color: #38bdf8;">
+            Denah Alir Komputer &rarr; Rak Target
+          </div>
+        </div>
+
+        <!-- SVG Floor Map & Quick Test Controls -->
+        <div id="digital-twin-rack-grid" style="display: flex; flex-direction: column; gap: 8px;">
+          <!-- Dynamically rendered by urgent_flow.js -->
+        </div>
+      </div>
+
+      <!-- Hardware Telemetry & Integration Status -->
+      <div style="background: #1e293b; border-left: 4px solid #10b981; border-radius: 6px; padding: 9px 14px; font-size: 0.78rem; color: #cbd5e1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 1rem;">
+        <div>
+          <span style="font-weight: 800; color: #10b981;"><i class="fa-solid fa-microchip"></i> Hardware Link:</span>
+          ESP32 30-Pin (5 Rak Fisik: Rak 5..9 &bull; Dual LED 5mm &amp; Active Buzzer 5V 10mm &bull; Kedip &amp; Bunyi Sinkron)
+        </div>
+        <div style="font-size: 0.74rem; color: #94a3b8;">
+          Endpoint: <code style="background: #0f172a; padding: 2px 6px; border-radius: 4px; color: #38bdf8;">/api/pick-to-light/status</code>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #334155; padding-top: 0.9rem; flex-wrap: wrap; gap: 10px;">
+        <div id="digital-twin-footer-status" style="font-size: 0.8rem; color: #94a3b8; display: flex; align-items: center; gap: 6px;">
+          <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10b981;"></span>
+          Indikator lampu rak menyala aktif
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn" onclick="window.openLastSlipFromFloorMap()" style="background: #0284c7; color: white; border: none; font-weight: 700; font-size: 0.82rem; padding: 7px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+            <i class="fa-solid fa-receipt"></i> Lihat / Cetak Slip Bukti
+          </button>
+          <button id="btn-dt-turn-off" type="button" class="btn" onclick="window.dismissPickToLightCurrent()" style="background: #ef4444; color: white; border: none; font-weight: 700; font-size: 0.82rem; padding: 7px 14px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+            <i class="fa-solid fa-power-off"></i> Selesai Ambil / Matikan Lampu &amp; Buzzer
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="window.closeDigitalTwinModal()" style="background: #334155; color: #f8fafc; border: none; font-size: 0.82rem; padding: 7px 12px; border-radius: 6px; cursor: pointer;">
+            Tutup
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <style>
+    @keyframes ptl-pulse-glow {
+      0% { transform: scale(0.98); box-shadow: 0 0 10px rgba(0, 210, 255, 0.4); }
+      50% { transform: scale(1.02); box-shadow: 0 0 25px rgba(0, 210, 255, 0.9); }
+      100% { transform: scale(0.98); box-shadow: 0 0 10px rgba(0, 210, 255, 0.4); }
+    }
+    @keyframes ptl-dot-blink {
+      0%, 100% { opacity: 1; filter: drop-shadow(0 0 6px currentColor); }
+      50% { opacity: 0.25; filter: none; }
+    }
+    /* Animasi Garis Penunjuk Arah Mengalir (Looping Flowing Path: Komputer -> Rak Tujuan) */
+    @keyframes ptl-flow-dash {
+      from { stroke-dashoffset: 30; }
+      to { stroke-dashoffset: 0; }
+    }
+    .ptl-flowing-beam {
+      animation: ptl-flow-dash 0.75s linear infinite;
+    }
+    /* 100% Sinkronisasi Ritme Audio-Visual 1150ms: titt(0-140ms) - jeda(140-260ms) - titt(260-400ms) - jeda(400-520ms) - titt(520-660ms) - jeda panjang(660-1150ms) */
+    @keyframes ptl-sync-rhythm {
+      0%, 12.17% { opacity: 1; filter: drop-shadow(0 0 14px #10dc60); }
+      12.18%, 22.60% { opacity: 0.35; filter: none; }
+      22.61%, 34.78% { opacity: 1; filter: drop-shadow(0 0 14px #10dc60); }
+      34.79%, 45.21% { opacity: 0.35; filter: none; }
+      45.22%, 57.39% { opacity: 1; filter: drop-shadow(0 0 14px #10dc60); }
+      57.40%, 100% { opacity: 0.35; filter: none; }
+    }
+    .ptl-svg-rack-active {
+      animation: ptl-sync-rhythm 1.15s infinite;
+    }
+  </style>
+
+  <!-- Toast Pop-up Container -->
+  <div id="toast-container" style="position: fixed; bottom: 24px; right: 24px; z-index: 99999; display: flex; flex-direction: column; gap: 10px; pointer-events: none;"></div>
+
+  <!-- JavaScript Modules in Order (with ?v=ptl5 Cache Busting) -->
+  <script src="core/api.js?v=ptl5"></script>
+  <script src="core/main.js?v=ptl5"></script>
+  <script src="features/notif.js?v=ptl5"></script>
+  <script src="features/kpi_handler.js?v=ptl5"></script>
+  <script src="features/catalog.js?v=ptl5"></script>
+  <script src="features/urgent_flow.js?v=ptl5"></script>
+  <script src="features/history.js?v=ptl5"></script>
+  <script src="features/visualisasi.js?v=ptl5"></script>
+  <script src="features/data_pendukung.js?v=ptl5"></script>
+  <script src="features/dynamic_excel.js?v=ptl5"></script>
+</body>
+</html>
+

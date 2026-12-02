@@ -1,5 +1,44 @@
-# Object file
-*.o
+# Laravel dependencies, secrets & runtime artifacts
+vendor/
+laravel_app/vendor/
+.env
+.env.*
+laravel_app/.env
+laravel_app/.env.*
+!.env.example
+!laravel_app/.env.example
+laravel_app/storage/logs/*.log
+laravel_app/storage/framework/cache/*
+!laravel_app/storage/framework/cache/.gitignore
+!laravel_app/storage/framework/cache/data/
+laravel_app/storage/framework/cache/data/*
+!laravel_app/storage/framework/cache/data/.gitignore
+laravel_app/storage/framework/views/*.php
+laravel_app/storage/framework/sessions/*
+!laravel_app/storage/framework/sessions/.gitignore
 
-# Ada Library Information
-*.ali
+# Sensitive / Private Dataset & Internal Records (Blocked for Public Repo)
+data stock/
+change record/
+*.xlsx
+*.xls
+*.csv
+
+# Node & Python build artifacts
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Temporary, OS, Vercel & Driver files
+.vercel
+.DS_Store
+Thumbs.db
+desktop.ini
+scratch/
+*.tmp
+*.log
+cp210x_driver/
